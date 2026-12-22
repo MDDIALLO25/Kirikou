@@ -1,0 +1,18 @@
+@* Mise en page commune à toutes les pages : en-tête, contenu, pied de page. *@
+@inherits LayoutComponentBase
+
+<div class="layout">
+    <header class="site-header">
+        <a class="site-title" href="">🌍 Kirikou et les fétiches de Karaba</a>
+        <nav class="site-nav">
+            <NavLink href="" Match="NavLinkMatch.All">Accueil</NavLink>
+            <NavLink href="scores">Classement</NavLink>
+        </nav>
+    </header>
+
+    <main>
+        @Body
+    </main>
+
+    <footer class="site-footer">Projet 5IOBJ</footer>
+</div>
