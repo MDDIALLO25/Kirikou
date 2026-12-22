@@ -1,0 +1,163 @@
+@* Panneau d'informations du héros (colonne de gauche de la page de jeu).
+   Le même composant sert aux trois personnages : seul le panneau spécial change selon Level.Theme. *@
+
+<aside class="hud">
+    <div class="hud-hero">
+        <span class="hud-emoji">@Hero.Emoji</span>
+        <div>
+            <div class="hud-name">@Hero.Name</div>
+            <div class="hud-level">Niveau @Level.Number · @Level.Difficulty</div>
+        </div>
+    </div>
+
+    <p class="hud-mission">🎯 @Level.Mission</p>
+
+    @* Vies : un cœur rouge par vie restante, un cœur noir par vie perdue *@
+    <div class="hud-row">
+        <span class="hud-label">Vies</span>
+        <span class="hud-lives">
+            @for (int i = 1; i <= Character.StartLives; i++)
+            {
+                <span>@(i <= Hero.Lives ? "❤️" : "🖤")</span>
+            }
+        </span>
+    </div>
+
+    @* Capacité spéciale *@
+    <div class="hud-ability">
+        <div class="hud-row">
+            <span class="hud-label">✨ @Hero.AbilityName</span>
+            <span class="hud-uses">@Hero.AbilityUses / @Character.StartAbilityUses</span>
+        </div>
+        <div class="hud-ability-text">@Hero.AbilityDescription</div>
+        <div class="hud-ability-key">Touche <kbd>Espace</kbd></div>
+    </div>
+
+    @* Objets obligatoires ramassés *@
+    <div class="hud-row">
+        <span class="hud-label">Objets</span>
+        <span class="hud-count">@Level.CollectedRequiredCount / @Level.RequiredCount</span>
+    </div>
+
+    @* Clé (seulement si le niveau en contient une) *@
+    @if (Level.HasKey)
+    {
+        <div class="hud-row">
+            <span class="hud-label">Clé</span>
+            <span class="hud-key @(Level.KeyCollected ? "hud-key-ok" : "")">
+                @(Level.KeyCollected ? "🔑 ramassée" : "🔑 pas encore")
+            </span>
+        </div>
+    }
+
+    @* Protection après avoir été touché par un fétiche errant *@
+    @if (ProtectionMoves > 0)
+    {
+        <div class="hud-protection">🛡️ Protégé encore @ProtectionMoves déplacement(s)</div>
+    }
+
+    @* Panneau spécial : différent pour chaque thème *@
+    <div class="hud-special">
+        @switch (Level.Theme)
+        {
+            case "theme-mother":
+                <div class="hud-special-title">Les champs</div>
+                <div class="hud-sprouts">
+                    @foreach (Collectible item in MainItems)
+                    {
+                        <span class="hud-sprout @(item.IsCollected ? "grown" : "")">@(item.IsCollected ? "🌱" : "·")</span>
+                    }
+                </div>
+                break;
+
+            case "theme-uncle":
+                <div class="hud-special-title">La source</div>
+                <div class="hud-water">
+                    <div class="hud-water-fill" style="height: @(WaterPercent)%"></div>
+                    <span class="hud-water-text">@WaterPercent %</span>
+                </div>
+                break;
+
+            case "theme-kirikou":
+                <div class="hud-special-title">Le coffre du village</div>
+                <div class="hud-chest">
+                    <span class="hud-chest-icon">🧰</span>
+                    <div class="hud-chest-content">
+                        @for (int i = 0; i < CollectedMainCount; i++)
+                        {
+                            <span>💰</span>
+                        }
+                        @if (CollectedMainCount == 0)
+                        {
+                            <span class="hud-chest-empty">vide</span>
+                        }
+                    </div>
+                </div>
+                break;
+        }
+    </div>
+</aside>
+
+@code {
+    /// <summary>Le héros affiché.</summary>
+    [Parameter, EditorRequired] public Character Hero { get; set; } = default!;
+
+    /// <summary>Le niveau en cours (mission, objets, thème).</summary>
+    [Parameter, EditorRequired] public Level Level { get; set; } = default!;
+
+    /// <summary>Nombre de déplacements de protection restants.</summary>
+    [Parameter] public int ProtectionMoves { get; set; }
+
+    /// <summary>Objets obligatoires qui ne sont pas la clé (graines, jarres ou trésors).</summary>
+    private List<Collectible> _mainItems = new List<Collectible>();
+
+    /// <summary>
+    /// Cycle de vie Blazor : appelée chaque fois que la page parente donne de nouveaux paramètres.
+    /// On (re)construit la liste des objets principaux du niveau.
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        _mainItems = new List<Collectible>();
+        foreach (Collectible item in Level.Items)
+        {
+            if (item.IsRequired && !item.IsKey)
+            {
+                _mainItems.Add(item);
+            }
+        }
+    }
+
+    /// <summary>Les objets principaux, pour les boucles foreach de l'affichage.</summary>
+    private List<Collectible> MainItems => _mainItems;
+
+    /// <summary>Nombre d'objets principaux déjà ramassés.</summary>
+    private int CollectedMainCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (Collectible item in _mainItems)
+            {
+                if (item.IsCollected)
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+    }
+
+    /// <summary>Pourcentage d'eau dans la jauge de l'oncle (0 à 100).</summary>
+    private int WaterPercent
+    {
+        get
+        {
+            int total = _mainItems.Count;
+            if (total == 0)
+            {
+                return 0; // évite une division par zéro
+            }
+            return CollectedMainCount * 100 / total;
+        }
+    }
+}
